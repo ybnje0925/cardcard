@@ -1,21 +1,22 @@
 {
-  "checkedAt": "2026-11-09T01:46:35.467Z",
+  "checkedAt": "2026-11-16T02:14:42.848Z",
   "sources": {
     "samsung": {
       "state": "ok",
       "message": "검토한 공식 원문과 동일"
     },
     "naver": {
-      "state": "failed",
-      "message": "연결 시간 초과"
+      "state": "ok",
+      "message": "검토한 공식 원문과 동일"
     },
     "kb": {
-      "state": "ok",
-      "message": "검토한 공식 원문과 동일"
+      "state": "review",
+      "message": "원문 변경 또는 검토 기준 없음. 기존 정상 데이터 유지.",
+      "observedHash": "ceb84532130cb13b06e38101a76f36268d3e416c27654ee02b758fae9660ac77"
     },
     "nh": {
-      "state": "ok",
-      "message": "검토한 공식 원문과 동일"
+      "state": "failed",
+      "message": "fetch failed"
     }
   }
 }
