@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-16T02:14:42.848Z",
+  "checkedAt": "2026-11-23T02:54:12.376Z",
   "sources": {
     "samsung": {
       "state": "ok",
@@ -15,8 +15,8 @@
       "observedHash": "ceb84532130cb13b06e38101a76f36268d3e416c27654ee02b758fae9660ac77"
     },
     "nh": {
-      "state": "failed",
-      "message": "fetch failed"
+      "state": "ok",
+      "message": "검토한 공식 원문과 동일"
     }
   }
 }
