@@ -66,7 +66,7 @@ test('excluded, empty, zero, invalid and overseas inputs do not manufacture rewa
  assert.equal(compare(cards(),'해외결제',10000,'overseas').find(r=>r.card.id==='kb').value,200);
 });
 test('stale and failed sources remain visible but cannot win a recommendation',()=>{
- const p=catalog.products[0];assert.match(freshness(p,{sources:{samsung:{state:'failed'}}},date),/갱신 실패/);assert.match(freshness(p,status,new Date(2027,0,1)),/오래됨/);
+ const p=catalog.products[0];assert.match(freshness(p,{sources:{samsung:{state:'failed'}}},date),/갱신 실패/);assert.match(freshness(p,status,new Date(Date.parse(p.benefits[0].checkedAt)+31*86400000)),/오래됨/);
  const r=compareBenefits(cards(),catalog,{sources:{samsung:{state:'review'}}},'스타벅스',10000,'direct',date);assert.notEqual(r[0].card.id,'samsung');assert.equal(r.find(r=>r.card.id==='samsung').value,5000);
 });
 test('refresh failure and changed source retain every original field and confirmation date',async()=>{

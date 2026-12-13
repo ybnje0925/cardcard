@@ -1,0 +1,34 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try{
+ const page=await browser.newPage({viewport:{width:320,height:800}});
+ page.setDefaultTimeout(5000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const base='http://localhost:4173/#/';
+ await page.goto(base+'agent');
+ const form=page.getByTestId('spending-samsung');
+ await form.locator('input').first().fill('18500');
+ await form.locator('input').last().fill('테스트');
+ await form.locator('button').click();
+ const logs=page.getByTestId('logs');
+ assert.match(await logs.innerText(),/18,500/);
+ assert.match(await logs.innerText(),/테스트/);
+ await form.locator('select').selectOption('previous');
+ await form.locator('input').first().fill('400000');
+ await form.locator('button').click();
+ await page.reload();
+ await logs.getByText('되돌리기').first().click();
+ await page.getByText('변경을 되돌렸어요').waitFor();
+ assert.match(await page.getByTestId('card-samsung').innerText(),/미확인/);
+ assert.equal(await page.locator('.agent details:not([open])').count(),0);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.goto(base+'recommend?q=스타벅스&amount=15000');
+ await page.locator('section.other-cards .recommend-card').first().waitFor();
+ assert.equal(await page.getByLabel('결제 예정 금액',{exact:true}).inputValue(),'15,000');
+ await page.goto(base+'cards/samsung');
+ await page.getByRole('heading',{name:'삼성 taptap O'}).waitFor();
+ assert.deepEqual(errors,[]);
+ console.log('PASS agent editing, undo, persistence, layout and deep links');
+}finally{await browser.close();}

@@ -1,6 +1,6 @@
 # 내 카드
 
-React + Vite로 만든 개인용 모바일 PWA입니다. 서버·계정·DB 없이 localStorage에 저장합니다.
+React + Vite로 만든 개인용 모바일 PWA입니다. 기본은 브라우저 로컬 저장이며, Supabase를 연결하면 로그인 후 여러 기기에서 같은 기록을 사용할 수 있습니다. [설정과 에이전트 사용법](docs/agent-guide.md)을 참고하세요.
 
 ## 실행
 
