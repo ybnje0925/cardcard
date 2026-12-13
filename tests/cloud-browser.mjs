@@ -1,8 +1,11 @@
 import {chromium} from '@playwright/test';
 import {createServer} from 'vite';
 import assert from 'node:assert/strict';
+import handler from '../api/cardcard.js';
+const proxy=process.argv.includes('--proxy');
 const origin='https://cardcard-test.supabase.co';
 const server=await createServer({server:{host:'127.0.0.1',port:0},define:{
+ 'import.meta.env.VITE_CARDCARD_PROXY':JSON.stringify(proxy),
  'import.meta.env.VITE_SUPABASE_URL':JSON.stringify(origin),
  'import.meta.env.VITE_SUPABASE_ANON_KEY':JSON.stringify('test-key'),
  'import.meta.env.VITE_OWNER_EMAIL':JSON.stringify('test@example.invalid')
@@ -14,6 +17,38 @@ try{
  page.setDefaultTimeout(8000);
  let row=null,conflict=false,failed=false;
  const user={id:crypto.randomUUID(),email:'test@example.invalid'};
+ if(proxy){
+  process.env.CARDCARD_SUPABASE_URL=origin;
+  process.env.CARDCARD_SUPABASE_ANON_KEY='sb_publishable_fixture';
+  process.env.CARDCARD_OWNER_EMAIL=user.email;
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async (url,opts)=>{
+   if(!String(url).startsWith(origin))return originalFetch(url,opts);
+   assert.equal(opts.headers.apikey,'sb_publishable_fixture');
+   if(url.endsWith('grant_type=password')){
+    assert.deepEqual(JSON.parse(opts.body),{email:user.email,password:'test'});
+    return Response.json({access_token:'test',refresh_token:'test',expires_in:3600,token_type:'bearer',user});
+   }
+   assert.equal(opts.headers.Authorization,'Bearer test');
+   if(url.endsWith('cardcard_state?select=data,revision')){
+    if(failed)throw Error('offline');
+    return Response.json(row?[row]:[]);
+   }
+   assert.ok(url.endsWith('/rpc/cardcard_save'));
+   const {expected,payload,event_id}=JSON.parse(opts.body);
+   assert.equal(expected,row?.revision??0);
+   if(conflict){row.revision++;return Response.json({message:'revision_conflict'},{status:400});}
+   if(row)assert.equal(event_id,payload.logs[0].id);
+   row={data:payload,revision:expected+1};
+   return Response.json(row.revision);
+  };
+  await page.route('**/api/cardcard',async route=>{
+   const req=route.request();
+   await handler({method:req.method(),headers:req.headers(),body:req.postDataJSON()},{
+    setHeader(){},status(status){return {json:json=>route.fulfill({status,json}),end:body=>route.fulfill({status,body,contentType:'application/json'})};}
+   });
+  });
+ }
  await page.routeWebSocket('wss://cardcard-test.supabase.co/**',()=>{});
  await page.route(origin+'/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname;

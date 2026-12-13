@@ -4,12 +4,14 @@ import App from './App';
 import {loadData,STORAGE_KEY,validateData} from './utils/storage';
 import {seedData} from './data/cards';
 
-const url=import.meta.env.VITE_SUPABASE_URL;
-const key=import.meta.env.VITE_SUPABASE_ANON_KEY;
-const email=import.meta.env.VITE_OWNER_EMAIL;
+import {cloudTransport} from './utils/cloudTransport';
+const proxy=import.meta.env.VITE_CARDCARD_PROXY;
+const url=proxy?location.origin:import.meta.env.VITE_SUPABASE_URL;
+const key=proxy?'cardcard':import.meta.env.VITE_SUPABASE_ANON_KEY;
+const email=proxy?'owner@cardcard.invalid':import.meta.env.VITE_OWNER_EMAIL;
 let client;
 if(url&&key&&email){
- try{client=createClient(url,key,{auth:{storageKey:'cardcard-auth-'+new URL(url).hostname,detectSessionInUrl:false}});}catch{}
+ try{client=createClient(url,key,{global:proxy?{fetch:cloudTransport}:{},auth:{storageKey:'cardcard-auth-'+new URL(url).hostname,detectSessionInUrl:false}});}catch{}
 }
 export default function Cloud(){
  const [user,setUser]=useState(undefined);
@@ -17,7 +19,7 @@ export default function Cloud(){
  useEffect(()=>{
   if(!client)return;
   const {data}=client.auth.onAuthStateChange((_,session)=>{
-   setUser(session?.user.email?.toLowerCase()===email.toLowerCase()?session.user.id:null);
+   setUser(session?.user&&(proxy||session.user.email?.toLowerCase()===email.toLowerCase())?session.user.id:null);
   });
   return ()=>data.subscription.unsubscribe();
  },[]);
@@ -75,13 +77,13 @@ function Workspace({user}){
  }
  useEffect(()=>{
   refresh();
-  const channel=client.channel('cardcard:'+user).on('postgres_changes',
+  const channel=!proxy&&client.channel('cardcard:'+user).on('postgres_changes',
    {event:'*',schema:'public',table:'cardcard_state',filter:'user_id=eq.'+user},refresh)
    .subscribe(s=>{if(s==='SUBSCRIBED')refresh();});
-  const timer=setInterval(refresh,60000);
+  const timer=setInterval(()=>{if(!document.hidden)refresh();},proxy?15000:60000);
   const events=['focus','online','offline'];
   events.forEach(name=>window.addEventListener(name,refresh));
-  return ()=>{sequence.current++;clearInterval(timer);client.removeChannel(channel);events.forEach(name=>window.removeEventListener(name,refresh));};
+  return ()=>{sequence.current++;clearInterval(timer);if(channel)client.removeChannel(channel);events.forEach(name=>window.removeEventListener(name,refresh));};
  },[user]);
  async function save(data,eventId=null){
   if(writing.current||row!==current.current||!navigator.onLine||!['ready','empty'].includes(status)){
